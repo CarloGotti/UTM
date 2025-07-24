@@ -18,6 +18,7 @@ import constants
 import time
 import pandas as pd
 
+# Questo è un commento di prova per il workflow Git
 def create_calibration_dir():
     dir = os.path.dirname(__file__)
     path = '../.calibration'
