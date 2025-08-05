@@ -114,46 +114,47 @@ def _read_loadcell_calibration(my_loadcell:loadcell.LoadCell):
         message='Select the desired loadcell:',
         choices=[
             {'name': '1 N', 'value': 1},
-            {'name': '10 N', 'value': 10}
+            {'name': '10 N', 'value': 10},
+            {'name': '50 N', 'value': 50},
         ],
         default=10,
     ).execute()
-
     loadcell_type = int(loadcell_type)
 
-    calibrating_mass = inquirer.select(
-        message='Select the calibrating mass value [g]:',
-        choices=[
-            {'name': f'{str(constants.CALIBRATING_MASS_1_N)} g (1 N load cell)', 'value': constants.CALIBRATING_MASS_1_N},
-            {'name': f'{str(constants.CALIBRATING_MASS_10_N)} g (10 N load cell)', 'value': constants.CALIBRATING_MASS_10_N},
-            {'name': 'Custom', 'value': None}
-        ],
-        default= constants.CALIBRATING_MASS_10_N if loadcell_type == 10 else constants.CALIBRATING_MASS_1_N
-    ).execute()
+    p1_mass, p2_mass = 0.0, 0.0
+    p1_raw, p2_raw = 0, 0
 
-    if calibrating_mass is None:
-        calibrating_mass = inquirer.text(
-            message='Insert the desired calibrating mass [g]:',
-            validate=validator.NumberValidator(float_allowed=True)
-        ).execute()
+    if loadcell_type == 1:
+        console.print("\n[bold yellow]Procedura di calibrazione per cella da 1N:[/bold yellow]")
+        inquirer.confirm(message="Punto 1: Assicurarsi che la cella sia completamente scarica (senza clamp). Pronto?", default=True).execute()
+        p1_raw = my_loadcell._get_raw_data_mean(n_readings=100)
+        p1_mass = 0.0
 
-    calibrating_mass = float(calibrating_mass)
+        inquirer.confirm(message=f"Punto 2: Appendere solo la clamp ({constants.CLAMP_GRAMS}g). Pronto?", default=True).execute()
+        p2_raw = my_loadcell._get_raw_data_mean(n_readings=100)
+        p2_mass = constants.CLAMP_GRAMS
+    else: # Logica per 10N e 50N
+        console.print(f"\n[bold yellow]Procedura di calibrazione per cella da {loadcell_type}N:[/bold yellow]")
+        inquirer.confirm(message="Punto 1: Impostare la condizione di zero (es. a vuoto, o con la clamp se necessario). Pronto?", default=True).execute()
+        p1_raw = my_loadcell._get_raw_data_mean(n_readings=100)
+        p1_mass = 0.0
 
-    ready_zero = False
-    while ready_zero is False:
-        ready_zero = inquirer.confirm(
-            message='Zero-mass point calibration. Ready?'
-        ).execute()
-    zero_raw = my_loadcell._get_raw_data_mean(n_readings=100, fake=False) #HACK#
-
-    ready_mass = False
-    while ready_mass is False:
-        ready_mass = inquirer.confirm(
-            message='Known-mass point calibration. Add the known mass. Ready?'
-        ).execute()
-    mass_raw = my_loadcell._get_raw_data_mean(n_readings=100, fake=False) #HACK#
+        if loadcell_type == 10:
+            default_mass = constants.CALIBRATING_MASS_10_N_DEFAULT
+        else: # 50N
+            default_mass = constants.CALIBRATING_MASS_50_N_DEFAULT
+        
+        messaggio = f"La massa di calibrazione suggerita è {default_mass}g. La usi?"
+        use_default = inquirer.confirm(message=messaggio, default=True).execute()
+        if use_default:
+            p2_mass = default_mass
+        else:
+            p2_mass = float(inquirer.text(message="Inserisci la massa di calibrazione in uso [g]:", validate=validator.NumberValidator(float_allowed=True)).execute())
+        
+        inquirer.confirm(message=f"Punto 2: Aggiungere la massa da {p2_mass}g. Pronto?", default=True).execute()
+        p2_raw = my_loadcell._get_raw_data_mean(n_readings=100)
     
-    calibration = my_loadcell.calibrate(loadcell_limit=loadcell_type, zero_raw=zero_raw, mass_raw=mass_raw, calibrating_mass=calibrating_mass)
+    calibration = my_loadcell.calibrate(loadcell_limit=loadcell_type, p1_raw=p1_raw, p1_mass=p1_mass, p2_raw=p2_raw, p2_mass=p2_mass)
 
     return calibration
 

@@ -10,15 +10,13 @@ def _parse_value(value:float, ndigits:int = None):
 
     return value
 
-def _get_loadcell_usage(force:float, loadcell_limit:float, force_offset:float):
+def _get_loadcell_usage(force:float, loadcell_limit:float):
     if (force is None) or (loadcell_limit is None):
         loadcell_usage = '-'
         loadcell_usage_style = None
     else:
-        if force_offset is None:
-            force_offset = 0
         
-        loadcell_usage = abs(round(((force + force_offset) / loadcell_limit) * 100, 2))
+        loadcell_usage = abs(round(((force) / loadcell_limit) * 100, 2))
         loadcell_usage_style = 'red' if loadcell_usage > 85 else None
 
     return loadcell_usage, loadcell_usage_style
@@ -48,8 +46,8 @@ def _get_test_progress(test_parameters:dict, absolute_position:float):
 
     return test_progress
 
-def _generate_cyclic_data_table(test_parameters:dict, force:float, absolute_position:float, loadcell_limit:float, force_offset:float):
-    loadcell_usage, loadcell_usage_style = _get_loadcell_usage(force, loadcell_limit, force_offset)
+def _generate_cyclic_data_table(test_parameters:dict, force:float, absolute_position:float, loadcell_limit:float):
+    loadcell_usage, loadcell_usage_style = _get_loadcell_usage(force, loadcell_limit)
     # TODO: add cyclic test progress
     relative_position = _get_relative_position(test_parameters, absolute_position)
     force = _parse_value(force, ndigits=constants.N_DIGITS_FORCE)
@@ -64,8 +62,8 @@ def _generate_cyclic_data_table(test_parameters:dict, force:float, absolute_posi
 
     return table
 
-def _generate_manual_data_table(force:float, absolute_position:float, loadcell_limit:float, force_offset:float):
-    loadcell_usage, loadcell_usage_style = _get_loadcell_usage(force, loadcell_limit, force_offset)
+def _generate_manual_data_table(force:float, absolute_position:float, loadcell_limit:float):
+    loadcell_usage, loadcell_usage_style = _get_loadcell_usage(force, loadcell_limit)
     force = _parse_value(force, ndigits=constants.N_DIGITS_FORCE)
     absolute_position = _parse_value(absolute_position, ndigits=constants.N_DIGITS_POSITION)
 
@@ -78,8 +76,8 @@ def _generate_manual_data_table(force:float, absolute_position:float, loadcell_l
 
     return table
 
-def _generate_monotonic_data_table(test_parameters:dict, force:float, absolute_position:float, loadcell_limit:float, force_offset:float):
-    loadcell_usage, loadcell_usage_style = _get_loadcell_usage(force, loadcell_limit, force_offset)
+def _generate_monotonic_data_table(test_parameters:dict, force:float, absolute_position:float, loadcell_limit:float):
+    loadcell_usage, loadcell_usage_style = _get_loadcell_usage(force, loadcell_limit)
     test_progress = _get_test_progress(test_parameters, absolute_position)
     relative_position = _get_relative_position(test_parameters, absolute_position)
     force = _parse_value(force, ndigits=constants.N_DIGITS_FORCE)
@@ -95,13 +93,13 @@ def _generate_monotonic_data_table(test_parameters:dict, force:float, absolute_p
 
     return table
 
-def generate_data_table(force:float, absolute_position:float, loadcell_limit:float, force_offset:float, test_parameters:dict = None):
+def generate_data_table(force:float, absolute_position:float, loadcell_limit:float, test_parameters:dict = None):
     if test_parameters is None:
-        table = _generate_manual_data_table(force, absolute_position, loadcell_limit, force_offset)
+        table = _generate_manual_data_table(force, absolute_position, loadcell_limit)
     elif test_parameters['test_type'] == constants.MONOTONIC:
-        table = _generate_monotonic_data_table(test_parameters, force, absolute_position, loadcell_limit, force_offset)
+        table = _generate_monotonic_data_table(test_parameters, force, absolute_position, loadcell_limit)
     elif test_parameters['test_type'] == constants.CYCLIC:
-        table = _generate_cyclic_data_table(test_parameters, force, absolute_position, loadcell_limit, force_offset)
+        table = _generate_cyclic_data_table(test_parameters, force, absolute_position, loadcell_limit)
     else:
         # TODO: add static data table
         table = None

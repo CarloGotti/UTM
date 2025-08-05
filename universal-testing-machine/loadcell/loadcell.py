@@ -27,7 +27,7 @@ class LoadCell():
         self._slope = None
         self._y_intercept = None
         self._calibrating_mass = None
-        self._offset = clamp_grams
+        self._offset = 0.0
         self._calibration_filename = 'load_cell_calibration.json'
 
         # Reading attributes
@@ -87,20 +87,20 @@ class LoadCell():
     def calibrate(self, **kwargs):
         if len(kwargs.keys()) == 1 and 'calibration' in kwargs.keys():
             self._set_calibration(kwargs['calibration'])
-        elif set(['loadcell_limit', 'zero_raw', 'mass_raw', 'calibrating_mass']).issubset(kwargs.keys()):
-            x0 = kwargs['zero_raw']
-            y0 = 0
-            x1 = kwargs['mass_raw']
-            y1 = kwargs['calibrating_mass']
+        elif set(['loadcell_limit', 'p1_raw', 'p1_mass', 'p2_raw', 'p2_mass']).issubset(kwargs.keys()):
+            x0 = kwargs['p1_raw']
+            y0 = kwargs['p1_mass']
+            x1 = kwargs['p2_raw']
+            y1 = kwargs['p2_mass']
 
             self._limit = kwargs['loadcell_limit']
-            self._slope = (y1 - y0) / (x1 - x0)
-            self._y_intercept = (y0*x1 - y1*x0) / (x1 - x0)
-            self._calibrating_mass = kwargs['calibrating_mass']
+            self._slope = (y1 - y0) / (x1 - x0) if (x1 - x0) != 0 else 0
+            self._y_intercept = (y0*x1 - y1*x0) / (x1 - x0) if (x1 - x0) != 0 else y0
+            self._calibrating_mass = max(y0, y1)
             self.is_calibrated = True
         else:
-            raise 'Wrong parameters for loadcell calibration.'
-            
+            raise ValueError('Wrong parameters for loadcell calibration.')
+        
         return self.get_calibration()
 
     def _get_raw_data_mean(self, n_readings:int = 1, kernel_size:int = 5, fake:bool = False):
@@ -124,12 +124,7 @@ class LoadCell():
         
         return mean_value
 
-    def get_offset(self, is_force:bool = False):
-        offset = self._offset
-        if is_force is True:
-            offset = (offset / 1000) * scipy_constants.g
-        
-        return offset
+
 
     def start_reading(self):
         self._init_reading_attributes()
@@ -144,7 +139,7 @@ class LoadCell():
         self._reset_reading_attributes()
         
         weights = self._slope * readings + self._y_intercept
-        forces = (weights / 1000) * scipy_constants.g - self.get_offset(is_force=True)
+        forces = (weights / 1000) * scipy_constants.g
         data = {'t': timings, 'readings': readings, 'F': forces}
 
         # TODO: eventualmente aggiungere qui vari filtri e post elaborazione dei dati
@@ -191,7 +186,7 @@ class LoadCell():
         batch = scipy.signal.medfilt(batch, kernel_size)
 
         batch = self._slope * batch + self._y_intercept
-        batch = (batch / 1000) * scipy_constants.g - self.get_offset(is_force=True)
+        batch = (batch / 1000) * scipy_constants.g
         batch = pd.DataFrame({'t': batch_timings, 'F': batch})
 
         return batch, batch_index

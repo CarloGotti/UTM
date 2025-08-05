@@ -109,7 +109,6 @@ def _run_go(my_controller:controller.LinearController, my_loadcell:loadcell.Load
                             force=forces[-1] if len(forces) > 0 else None,
                             absolute_position=(initial_absolute_position + (strains[-1] * initial_gauge_length / 100)) if len(strains) > 0 else None,
                             loadcell_limit=loadcell_limit,
-                            force_offset=my_loadcell.get_offset(is_force=True),
                             test_parameters=test_parameters
                         )
                     )
@@ -196,7 +195,6 @@ def _run_delay(my_controller:controller.LinearController, my_loadcell:loadcell.L
                             force=forces[-1] if len(forces) > 0 else None,
                             absolute_position=(initial_absolute_position + (strains[-1] * initial_gauge_length / 100)) if len(strains) > 0 else None,
                             loadcell_limit=loadcell_limit,
-                            force_offset=my_loadcell.get_offset(is_force=True),
                             test_parameters=test_parameters
                         )
                     )
@@ -593,7 +591,6 @@ def _start_static_test(my_controller: controller.LinearController, my_loadcell: 
                         force=forces[-1] if len(forces) > 0 else None,
                         absolute_position=None,
                         loadcell_limit=loadcell_limit,
-                        force_offset=my_loadcell.get_offset(is_force=True)
                     )
                 )
 
