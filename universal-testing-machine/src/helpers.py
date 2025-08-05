@@ -72,12 +72,11 @@ def start_manual_mode(my_controller:controller.LinearController, my_loadcell:loa
     force = None
     absolute_position = None
     loadcell_limit = my_loadcell.get_calibration()['loadcell_limit']['value'] if my_loadcell.is_calibrated else None
-    force_offset = my_loadcell.get_offset(is_force=True) if my_loadcell.is_calibrated else None
     batch_index = 0
     batch_size = 25
 
     live_table = Live(
-        table.generate_data_table(force, absolute_position, loadcell_limit, force_offset),
+        table.generate_data_table(force, absolute_position, loadcell_limit),
         refresh_per_second=12,
         transient=True
     )
@@ -100,7 +99,7 @@ def start_manual_mode(my_controller:controller.LinearController, my_loadcell:loa
                 absolute_position = None
 
             live_table.update(
-                table.generate_data_table(force, absolute_position, loadcell_limit, force_offset)
+                table.generate_data_table(force, absolute_position, loadcell_limit)
             )
 
             if down_button.is_active and my_controller._down_endstop.is_active:
